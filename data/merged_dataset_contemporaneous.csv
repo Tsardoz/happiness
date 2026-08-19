@@ -1,0 +1,125 @@
+iso3,whr_country_name,vdem_country_name,govlr,govlr_year,region_code,region_label,is_nordic,happiness,gdp_contrib,social_support_contrib,life_expectancy_contrib,freedom_contrib,generosity_contrib,corruption_contrib
+FIN,Finland,Finland,0.427,2019,5.0,Western Europe & North America,True,7.80870008468628,1.28518950939178,1.49952590465546,0.961271405220032,0.662316739559174,0.159670442342758,0.477857261896133
+ISL,Iceland,Iceland,0.69,2017,5.0,Western Europe & North America,True,7.495,,,,,,
+DNK,Denmark,Denmark,0.37,2019,5.0,Western Europe & North America,True,7.64559984207153,1.32694852352142,1.50344920158386,0.979332566261292,0.665039896965027,0.242793396115303,0.495260328054428
+CRI,Costa Rica,Costa Rica,0.558,2018,2.0,Latin America & Caribbean,False,7.167,,,,,,
+SWE,Sweden,Sweden,0.514,2018,5.0,Western Europe & North America,True,7.343,,,,,,
+NOR,Norway,Norway,0.774,2017,5.0,Western Europe & North America,True,7.594,,,,,,
+NLD,Netherlands,Netherlands,0.693,2017,5.0,Western Europe & North America,False,7.441,,,,,,
+ISR,Israel,Israel,0.635,2015,3.0,Middle East & North Africa,False,7.267,,,,,,
+CHE,Switzerland,Switzerland,0.7,2019,5.0,Western Europe & North America,False,7.55989980697632,1.39077425003052,1.47240340709686,1.04053318500519,0.628954470157623,0.269055753946304,0.407945901155472
+NZL,New Zealand,New Zealand,0.441,2017,5.0,Western Europe & North America,False,7.324,,,,,,
+MEX,Mexico,Mexico,0.379,2018,2.0,Latin America & Caribbean,False,6.595,,,,,,
+IRL,Ireland,Ireland,0.611,2016,5.0,Western Europe & North America,False,6.977,,,,,,
+BEL,Belgium,Belgium,0.473,2019,5.0,Western Europe & North America,False,6.86350011825562,1.29584276676178,1.39867758750916,0.964901149272919,0.499805420637131,0.146966159343719,0.208724051713943
+AUS,Australia,Australia,0.703,2019,5.0,Western Europe & North America,False,7.22279977798462,1.31039643287659,1.47714626789093,1.02260768413544,0.621877193450928,0.324973613023758,0.33599641919136
+XKX,Kosovo,Kosovo,0.492,2019,1.0,Eastern Europe & Central Asia,False,6.32520008087158,0.840481340885162,1.18396282196045,0.672709167003632,0.557280421257019,0.325286865234375,0.00855902396142483
+DEU,Germany,Germany,0.578,2017,5.0,Western Europe & North America,False,6.965,,,,,,
+SVN,Slovenia,Slovenia,0.458,2018,1.0,Eastern Europe & Central Asia,False,6.118,,,,,,
+AUT,Austria,Austria,0.607,2019,5.0,Western Europe & North America,False,7.29419994354248,1.31728553771973,1.43744492530823,1.00093352794647,0.603368878364563,0.25550976395607,0.281256139278412
+CZE,Czechia,Czechia,0.426,2017,1.0,Eastern Europe & Central Asia,False,6.711,,,,,,
+USA,United States,United States of America,0.796,2018,5.0,Western Europe & North America,False,6.892,,,,,,
+POL,Poland,Poland,0.452,2019,1.0,Eastern Europe & Central Asia,False,6.1862998008728,1.16922914981842,1.31039977073669,0.868038475513458,0.557903528213501,0.0633742436766624,0.160541251301765
+CAN,Canada,Canada,0.423,2019,5.0,Western Europe & North America,False,7.23210000991821,1.30164766311646,1.43539190292358,1.02250194549561,0.644028127193451,0.281528919935226,0.351701855659485
+TWN,Taiwan Province of China,Taiwan,0.52,2016,6.0,Asia & Pacific,False,6.422,,,,,,
+GBR,United Kingdom,United Kingdom,0.82,2019,5.0,Western Europe & North America,False,7.16450023651123,1.2730610370636,1.45784497261047,0.975700080394745,0.525168657302856,0.373433440923691,0.322601646184921
+SRB,Serbia,Serbia,0.637,2016,1.0,Eastern Europe & Central Asia,False,5.395,,,,,,
+URY,Uruguay,Uruguay,0.748,2019,2.0,Latin America & Caribbean,False,6.44010019302368,1.07100045681,1.42508113384247,0.856928884983063,0.594267070293427,0.132143691182137,0.193425074219704
+BRA,Brazil,Brazil,0.631,2014,2.0,Latin America & Caribbean,False,6.983,,,,,,
+KAZ,Kazakhstan,Kazakhstan,0.554,2016,1.0,Eastern Europe & Central Asia,False,5.819,,,,,,
+ROU,Romania,Romania,0.46,2016,1.0,Eastern Europe & Central Asia,False,5.825,,,,,,
+FRA,France,France,0.656,2017,5.0,Western Europe & North America,False,6.489,,,,,,
+SGP,Singapore,Singapore,0.823,2015,6.0,Asia & Pacific,False,6.739,,,,,,
+SLV,El Salvador,El Salvador,0.392,2018,2.0,Latin America & Caribbean,False,6.253,,,,,,
+ITA,Italy,Italy,0.713,2018,5.0,Western Europe & North America,False,6.223,,,,,,
+PAN,Panama,Panama,0.525,2019,2.0,Latin America & Caribbean,False,6.30480003356934,1.09766781330109,1.37614929676056,0.878546535968781,0.579849779605865,0.0972073078155518,0.0542305260896683
+ESP,Spain,Spain,0.379,2019,5.0,Western Europe & North America,False,6.40089988708496,1.23053526878357,1.4210991859436,1.05134308338165,0.425983816385269,0.165305480360985,0.109579779207706
+GTM,Guatemala,Guatemala,0.878,2019,2.0,Latin America & Caribbean,False,6.39890003204346,0.753815710544586,1.17426705360413,0.7059525847435,0.613146722316742,0.170611664652824,0.0983603000640869
+ARG,Argentina,Argentina,0.507,2019,2.0,Latin America & Caribbean,False,5.97469997406006,1.02846562862396,1.37254369258881,0.849773705005646,0.520840346813202,0.0701004713773727,0.0604150593280792
+VNM,Viet Nam,Vietnam,0.713,2016,6.0,Asia & Pacific,False,5.074,,,,,,
+EST,Estonia,Estonia,0.627,2019,1.0,Eastern Europe & Central Asia,False,6.02180004119873,1.19244122505188,1.45323252677917,0.842615008354187,0.576664805412292,0.125136747956276,0.201766818761826
+BIH,Bosnia and Herzegovina,Bosnia and Herzegovina,0.59,2014,1.0,Eastern Europe & Central Asia,False,4.949,,,,,,
+LVA,Latvia,Latvia,0.666,2014,1.0,Eastern Europe & Central Asia,False,5.098,,,,,,
+JAM,Jamaica,Jamaica,0.685,2016,2.0,Latin America & Caribbean,False,5.311,,,,,,
+CHL,Chile,Chile,0.813,2017,2.0,Latin America & Caribbean,False,6.476,,,,,,
+NIC,Nicaragua,Nicaragua,0.558,2016,2.0,Latin America & Caribbean,False,6.071,,,,,,
+THA,Thailand,Thailand,0.832,2019,6.0,Asia & Pacific,False,5.9987998008728,1.00702929496765,1.34751951694489,0.793855845928192,0.609449803829193,0.376709014177322,0.0318378619849682
+UZB,Uzbekistan,Uzbekistan,0.561,2019,1.0,Eastern Europe & Central Asia,False,6.25759983062744,0.696652948856354,1.43402004241943,0.716703712940216,0.693270325660706,0.363311022520065,0.280260264873505
+SVK,Slovakia,Slovakia,0.51,2016,1.0,Eastern Europe & Central Asia,False,6.098,,,,,,
+BHR,Bahrain,Bahrain,0.468,2014,3.0,Middle East & North Africa,False,5.96,,,,,,
+PHL,Philippines,Philippines,0.744,2019,6.0,Asia & Pacific,False,6.00600004196167,0.775120675563812,1.24538171291351,0.602189481258392,0.62191516160965,0.129260212182999,0.130385726690292
+PRY,Paraguay,Paraguay,0.772,2018,2.0,Latin America & Caribbean,False,5.743,,,,,,
+ECU,Ecuador,Ecuador,0.36,2017,2.0,Latin America & Caribbean,False,5.973,,,,,,
+MNE,Montenegro,Montenegro,0.605,2016,1.0,Eastern Europe & Central Asia,False,5.237,,,,,,
+JPN,Japan,Japan,0.753,2017,6.0,Asia & Pacific,False,5.915,,,,,,
+CYP,Cyprus,Cyprus,0.8,2016,5.0,Western Europe & North America,False,5.621,,,,,,
+HND,Honduras,Honduras,0.833,2017,2.0,Latin America & Caribbean,False,5.504,,,,,,
+DOM,Dominican Republic,Dominican Republic,0.702,2016,2.0,Latin America & Caribbean,False,5.23,,,,,,
+KGZ,Kyrgyzstan,Kyrgyzstan,0.559,2015,1.0,Eastern Europe & Central Asia,False,5.185,,,,,,
+KOR,Republic of Korea,South Korea,0.852,2016,6.0,Asia & Pacific,False,5.838,,,,,,
+COL,Colombia,Colombia,0.842,2018,2.0,Latin America & Caribbean,False,6.125,,,,,,
+PRT,Portugal,Portugal,0.49,2019,5.0,Western Europe & North America,False,5.9109001159668,1.16880083084106,1.33953034877777,0.979315280914307,0.589895188808441,0.0530369468033314,0.0277334656566381
+HRV,Croatia,Croatia,0.688,2016,1.0,Eastern Europe & Central Asia,False,5.293,,,,,,
+MYS,Malaysia,Malaysia,0.417,2018,6.0,Asia & Pacific,False,5.339,,,,,,
+PER,Peru,Peru,0.742,2016,2.0,Latin America & Caribbean,False,5.715,,,,,,
+MUS,Mauritius,Mauritius,0.519,2019,4.0,Sub-Saharan Africa,False,6.10129976272583,1.07366394996643,1.39566683769226,0.763389408588409,0.590838134288788,0.186894550919533,0.0840882286429405
+HUN,Hungary,Hungary,0.754,2018,1.0,Eastern Europe & Central Asia,False,5.758,,,,,,
+MNG,Mongolia,Mongolia,0.45,2016,1.0,Eastern Europe & Central Asia,False,4.955,,,,,,
+TTO,Trinidad and Tobago,Trinidad and Tobago,0.66,2015,2.0,Latin America & Caribbean,False,6.168,,,,,,
+MDA,Republic of Moldova,Moldova,0.452,2019,1.0,Eastern Europe & Central Asia,False,5.60750007629395,0.707916796207428,1.23731219768524,0.713299453258514,0.389571487903595,0.174049183726311,0.0143787441775203
+BOL,Bolivia,Bolivia,0.256,2014,2.0,Latin America & Caribbean,False,5.89,,,,,,
+RUS,Russian Federation,Russia,0.557,2016,1.0,Eastern Europe & Central Asia,False,5.963,,,,,,
+VEN,Venezuela,Venezuela,0.136,2015,2.0,Latin America & Caribbean,False,6.084,,,,,,
+LBY,Libya,Libya,0.631,2012,3.0,Middle East & North Africa,False,5.34,,,,,,
+MKD,North Macedonia,North Macedonia,0.453,2016,1.0,Eastern Europe & Central Asia,False,5.175,,,,,,
+DZA,Algeria,Algeria,0.445,2017,3.0,Middle East & North Africa,False,5.295,,,,,,
+BGR,Bulgaria,Bulgaria,0.618,2017,1.0,Eastern Europe & Central Asia,False,4.933,,,,,,
+GRC,Greece,Greece,0.717,2019,5.0,Western Europe & North America,False,5.5149998664856,1.12807011604309,1.16897356510162,0.979431748390198,0.173516348004341,0.0,0.0488443523645401
+ALB,Albania,Albania,0.491,2017,1.0,Eastern Europe & Central Asia,False,4.586,,,,,,
+IDN,Indonesia,Indonesia,0.497,2019,6.0,Asia & Pacific,False,5.28560018539429,0.891720712184906,1.15480089187622,0.610437035560608,0.568161427974701,0.542646527290344,0.0382786132395267
+TJK,Tajikistan,Tajikistan,0.606,2015,1.0,Eastern Europe & Central Asia,False,4.996,,,,,,
+ARM,Armenia,Armenia,0.742,2018,1.0,Eastern Europe & Central Asia,False,4.559,,,,,,
+HKG,Hong Kong SAR of China,Hong Kong,0.586,2016,6.0,Asia & Pacific,False,5.472,,,,,,
+GEO,Georgia,Georgia,0.512,2016,1.0,Eastern Europe & Central Asia,False,4.286,,,,,,
+MOZ,Mozambique,Mozambique,0.479,2019,4.0,Sub-Saharan Africa,False,4.62360000610352,0.178741365671158,0.955202877521515,0.324223637580872,0.560775339603424,0.220422104001045,0.163064315915108
+TUR,Türkiye,Türkiye,0.79,2018,3.0,Middle East & North Africa,False,5.373,,,,,,
+IRQ,Iraq,Iraq,0.641,2018,3.0,Middle East & North Africa,False,4.437,,,,,,
+GAB,Gabon,Gabon,0.53,2018,4.0,Sub-Saharan Africa,False,4.799,,,,,,
+IRN,Iran,Iran,0.62,2016,3.0,Middle East & North Africa,False,4.692,,,,,,
+CIV,Côte d’Ivoire,Ivory Coast,0.845,2016,4.0,Sub-Saharan Africa,False,4.18,,,,,,
+NPL,Nepal,Nepal,0.545,2017,6.0,Asia & Pacific,False,4.88,,,,,,
+ZAF,South Africa,South Africa,0.386,2019,4.0,Sub-Saharan Africa,False,4.81409978866577,0.902140438556671,1.25908625125885,0.407034069299698,0.434781819581985,0.126406848430634,0.0595021396875381
+AZE,Azerbaijan,Azerbaijan,0.661,2015,1.0,Eastern Europe & Central Asia,False,5.291,,,,,,
+NER,Niger,Niger,0.475,2016,4.0,Sub-Saharan Africa,False,4.028,,,,,,
+PAK,Pakistan,Pakistan,0.673,2018,6.0,Asia & Pacific,False,5.653,,,,,,
+TUN,Tunisia,Tunisia,0.637,2014,3.0,Middle East & North Africa,False,4.739,,,,,,
+NGA,Nigeria,Nigeria,0.389,2019,4.0,Sub-Saharan Africa,False,4.72410011291504,0.64590185880661,0.986717939376831,0.167835935950279,0.435079455375671,0.221328124403954,0.047589935362339
+SEN,Senegal,Senegal,0.621,2017,4.0,Sub-Saharan Africa,False,4.631,,,,,,
+NAM,Namibia,Namibia,0.564,2019,4.0,Sub-Saharan Africa,False,4.57110023498535,0.840081989765167,1.24573814868927,0.406871169805527,0.444598972797394,0.0764544829726219,0.0543203428387642
+KEN,Kenya,Kenya,0.771,2017,4.0,Sub-Saharan Africa,False,4.41,,,,,,
+UKR,Ukraine,Ukraine,0.699,2019,1.0,Eastern Europe & Central Asia,False,4.56069993972778,0.780434608459473,1.3213164806366,0.698674380779266,0.319423705339432,0.178551316261292,0.00965115986764431
+MAR,Morocco,Morocco,0.588,2016,3.0,Middle East & North Africa,False,5.235,,,,,,
+GHA,Ghana,Ghana,0.657,2016,4.0,Sub-Saharan Africa,False,4.12,,,,,,
+IND,India,India,0.832,2019,6.0,Asia & Pacific,False,3.57329988479614,0.730576157569885,0.644198656082153,0.540570139884949,0.581142246723175,0.237072482705116,0.105587981641293
+UGA,Uganda,Uganda,0.682,2016,4.0,Sub-Saharan Africa,False,4.081,,,,,,
+KHM,Cambodia,Cambodia,0.627,2018,6.0,Asia & Pacific,False,4.7,,,,,,
+COG,Congo,Republic of the Congo,0.309,2017,4.0,Sub-Saharan Africa,False,4.559,,,,,,
+BFA,Burkina Faso,Burkina Faso,0.391,2015,4.0,Sub-Saharan Africa,False,3.739,,,,,,
+BEN,Benin,Benin,0.702,2019,4.0,Sub-Saharan Africa,False,5.21600008010864,0.366244703531265,0.352428436279297,0.328062951564789,0.405839890241623,0.196670427918434,0.12593187391758
+TCD,Chad,Chad,0.673,2011,4.0,Sub-Saharan Africa,False,3.919,,,,,,
+LSO,Lesotho,Lesotho,0.488,2017,4.0,Sub-Saharan Africa,False,3.808,,,,,,
+BGD,Bangladesh,Bangladesh,0.569,2018,6.0,Asia & Pacific,False,4.456,,,,,,
+MMR,Myanmar,Burma/Myanmar,0.496,2015,6.0,Asia & Pacific,False,4.395,,,,,,
+TGO,Togo,Togo,0.752,2018,4.0,Sub-Saharan Africa,False,4.085,,,,,,
+ZMB,Zambia,Zambia,0.55,2016,4.0,Sub-Saharan Africa,False,4.514,,,,,,
+LKA,Sri Lanka,Sri Lanka,0.736,2015,6.0,Asia & Pacific,False,4.415,,,,,,
+ETH,Ethiopia,Ethiopia,0.383,2015,4.0,Sub-Saharan Africa,False,4.508,,,,,,
+COM,Comoros,Comoros,0.623,2015,4.0,Sub-Saharan Africa,False,3.956,,,,,,
+TZA,Tanzania,Tanzania,0.358,2015,4.0,Sub-Saharan Africa,False,3.666,,,,,,
+EGY,Egypt,Egypt,0.57,2015,3.0,Middle East & North Africa,False,4.362,,,,,,
+COD,DR Congo,Democratic Republic of the Congo,0.307,2011,4.0,Sub-Saharan Africa,False,3.984,,,,,,
+LBN,Lebanon,Lebanon,0.696,2018,3.0,Middle East & North Africa,False,5.197,,,,,,
+BWA,Botswana,Botswana,0.634,2019,4.0,Sub-Saharan Africa,False,3.47889995574951,0.997548997402191,1.08569478988647,0.494101732969284,0.509089410305023,0.033407486975193,0.101786367595196
+ZWE,Zimbabwe,Zimbabwe,0.457,2018,4.0,Sub-Saharan Africa,False,3.663,,,,,,
+MWI,Malawi,Malawi,0.705,2019,4.0,Sub-Saharan Africa,False,3.53800010681152,0.176534727215767,0.530368089675903,0.446163296699524,0.487389832735062,0.213185057044029,0.131633952260017
+SLE,Sierra Leone,Sierra Leone,0.696,2018,4.0,Sub-Saharan Africa,False,4.374,,,,,,
