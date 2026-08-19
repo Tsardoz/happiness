@@ -4,10 +4,14 @@ A descriptive, correlational analysis of whether a country's government economic
 left-right position is associated with its national happiness (life evaluation),
 before and after controlling for GDP per capita and social support.
 
-**Headline result:** it is not, in either specification. The association is
-statistically indistinguishable from zero. By contrast, state fragility /
-conflict status separates mean happiness by **1.32 points** on the 0–10 scale
-(Welch p = 3.4e-09). See `output/summary.md` for the full numbers.
+**Headline result:** no statistically significant association appears in either
+specification, under conventional or heteroskedasticity-robust inference. That
+is a failure to reject, not a demonstration that the association is zero — the
+controlled interval still spans roughly [-0.31, 0.02]. By contrast, state
+fragility / conflict status separates mean happiness by **1.32 points** on the
+0–10 scale (Welch p = 3.4e-09), though that is an unadjusted group comparison
+on a subset of the FCS list, not a causal estimate. See `output/summary.md` for
+the full numbers.
 
 This is Phase 1 — the baseline ideology-vs-happiness check. Affordability and
 welfare-effort composite (PCA) phases are separate and not in this repo.
@@ -18,10 +22,10 @@ welfare-effort composite (PCA) phases are separate and not in this repo.
 |---|---|
 | `build_dataset.py` | Ingests sources, maps to ISO3, builds both analysis panels |
 | `analyze.py` | Statistics, figures, and `output/summary.md` |
-| `tests/test_pipeline.py` | 19 targeted tests (see [Tests](#tests)) |
+| `tests/test_pipeline.py` | 21 targeted tests (see [Tests](#tests)) |
 | `data/merged_dataset.csv` | Main panel: ideology vs. WHR 2023–2025 (n = 140) |
-| `data/merged_dataset_contemporaneous.csv` | Time-matched panel (n = 124) |
-| `data/contemporaneous_dropped.csv` | Countries the time-match cannot cover |
+| `data/merged_dataset_year_aligned.csv` | Year-aligned panel (n = 124) |
+| `data/year_aligned_dropped.csv` | Countries the year-aligned match cannot cover |
 | `output/summary.md` | Full results, caveats, and sensitivity tables |
 | `output/join_diagnostics.md` | Every country dropped or unmatched, both directions |
 
@@ -89,28 +93,61 @@ change of government) and **Somalia** (`govlr_year` 1984 — a 41-year gap).
 
 1. **Main (2023–2025).** Ideology vs. WHR's published 2023–2025 three-year
    average. Maximum coverage (n = 140), maximum time misalignment.
-2. **Contemporaneous.** Each country's happiness is taken from the WHR row
-   matching *its own* `govlr_year`, so both variables describe the same period.
-   Because WHR rows are themselves three-year trailing averages, this match is
-   **approximate by construction**.
+2. **Year-aligned.** Each country's happiness is taken from the WHR row whose
+   reporting year equals *its own* `govlr_year`.
 
 Neither is strictly better; they trade time alignment against coverage, so both
 are reported.
 
-### Coverage costs of the contemporaneous match
+### Why "year-aligned" and not "contemporaneous"
+
+This specification was previously called *contemporaneous*. That name overstated
+what it does, for two reasons:
+
+- **WHR rows are three-year trailing averages.** The `Year` column labels the
+  *end* of the window, so the `govlr_year = 2019` row averages roughly 2017–2019.
+- **V-Party codings are election-anchored.** `govlr` describes the coalition
+  formed at a given election, not a continuously-updated annual reading.
+
+So a country coded in 2019 is paired with a happiness window that may
+substantially predate the government being coded — up to two of its three years
+can fall under the previous government. The match aligns the **ending year** of
+the happiness window with the ideology coding year; it does **not** measure
+happiness during that government's tenure, and should not be presented as a
+same-period comparison.
+
+### Coverage costs of the year-aligned match
 
 - WHR's panel starts in **2011**, so countries with `govlr_year` before then
-  cannot be matched. WHR also published **no 2013 report**, so 2013 ideology
-  readings have no row to match. The match is strict exact-year: no snapping to
-  a neighbouring year. n = 140 → **124**; the 16 dropped countries and their
-  `govlr_year` values are listed in `output/summary.md` and
-  `data/contemporaneous_dropped.csv`.
+  cannot be matched. The WHR 2026 "Data for Figure 2.1" workbook also contains
+  **no `Year == 2013` row** (its panel runs 2011, 2012, 2014, …, 2025), so the 9
+  countries with `govlr_year = 2013` have nothing to match against. That is a
+  gap in this workbook's panel, **not** an absence of a 2013 edition of the
+  report — World Happiness Report 2013 was published. The match is strict
+  exact-year: no snapping to a neighbouring year. n = 140 → **124**; the 16
+  dropped countries and their `govlr_year` values are listed in
+  `output/summary.md` and `data/year_aligned_dropped.csv`.
 - **WHR only publishes the six-factor "Explained by:" decomposition from 2019
   onward.** Earlier rows carry the life-evaluation score alone. Since most
-  `govlr_year` values pre-date 2019, the *covariate-controlled* contemporaneous
+  `govlr_year` values pre-date 2019, the *covariate-controlled* year-aligned
   results rest on only **n = 33** countries (exactly the `govlr_year == 2019`
   set), against n = 124 for the raw correlation. Both sample sizes are reported
-  per row; they are not interchangeable.
+  per row; they are not interchangeable. Note that this subset is *selected*,
+  not merely small.
+
+### Separating re-timing from re-sampling
+
+Comparing the two specifications head-to-head changes the happiness period *and*
+the sample (140 → 124 raw, 140 → 33 controlled), so any difference between them
+is not attributable to timing alone. `summary.md` therefore reports a **third
+column**: the main 2023–2025 happiness values restricted to the year-aligned
+sample membership. Reading across then isolates each effect.
+
+On the raw correlation, re-sampling moves r by +0.031 and re-timing by only
++0.006. On the controlled coefficient, re-sampling accounts for the entire sign
+flip (-0.6093 → +0.1273 while still using 2023–2025 happiness), with re-timing
+contributing -0.0197. The headline conclusion is unchanged, but the *reason* is
+now attributable.
 
 ### Controls, and the affine-transform assumption
 
@@ -159,6 +196,15 @@ both are reported rather than one being chosen.
   resampling indices — reproducible but not independent. Now spawns a child
   stream from one run-level `SeedSequence`: independent draws, still
   deterministic (reproducibility depends on call order, which `main()` fixes).
+- **Heteroskedasticity-robust inference.** Conventional OLS standard errors
+  assume homoskedastic errors, which cross-country data routinely violates.
+  `ols_with_hc3` now reports **HC3** robust p-values and CIs alongside the
+  conventional ones for both specifications; the point estimate is unchanged, so
+  the two p-values describe one estimate under two variance assumptions. On the
+  main controlled coefficient HC3 is the more conservative of the two
+  (p = 0.0798 → **0.0959**), i.e. the conventional figure slightly overstates
+  the evidence. The partial correlation stays tied to the *conventional* t-test
+  by construction, which is what the OLS-agreement test pins.
 
 ### Other conventions
 
@@ -176,10 +222,35 @@ both are reported rather than one being chosen.
   is at least as plausible: a country's happiness or economic performance may
   shape which government it elects.
 - The main specification compares variables measured 4+ years apart (up to 41
-  years for Somalia). The contemporaneous specification fixes that at the cost
-  of coverage, and its controlled estimate rests on n = 33.
+  years for Somalia). The year-aligned specification narrows that gap at the cost
+  of coverage, and its controlled estimate rests on a *selected* n = 33 (exactly
+  the `govlr_year == 2019` countries).
 - The covariate-controlled result does **not** clear p < 0.05 in either
-  specification and should not be read as evidence of a relationship.
+  specification, under conventional or HC3 inference, and should not be read as
+  evidence of a relationship. It is equally not evidence that the association is
+  zero — the intervals remain wide.
+- **Results are country-weighted, not population-weighted.** Every country
+  contributes one observation, so Iceland and India carry equal weight. These are
+  associations across national observations, not statements about the average
+  person; a population-weighted analysis could differ substantially.
+- **The FCS descriptive gap covers a selected subset of the FCS list.** The
+  1.32-point difference is computed over only the **21** FY26 FCS countries that
+  survive into the joined sample, out of **38** on the published FY26 list. The
+  other 17 drop out for two different reasons: **Afghanistan** alone has a WHR
+  2023–2025 score but no usable `v2xpas_economic_government` value, so it is lost
+  to the ISO3 join; the remaining 16 (South Sudan, Syria, Sudan, Haiti, Central
+  African Republic, Burundi, Eritrea, …) are not reported in WHR's 2023–2025
+  window at all. The excluded countries are not a random subset — and some
+  absences plausibly track the severity of fragility itself — so the gap
+  describes this analytical sample and is not representative of all FCS countries.
+- **All confidence intervals understate total uncertainty.** They treat the
+  V-Party expert-coded ideology estimates and the Gallup-derived WHR national
+  means as *observed without error*. Both carry real measurement uncertainty
+  (V-Dem publishes credible intervals; WHR publishes sampling intervals around
+  each national average, typically ~1,000 respondents per country-year; three-year
+  averaging smooths further). None of it is propagated, so the intervals reflect
+  regression sampling variability only. Measurement error in `govlr` would, if
+  anything, attenuate the estimated association toward zero.
 - The two FCS lists are **hand-transcribed from PDFs** — the single largest
   unverifiable input in the pipeline. Tests pin them (see below), which prevents
   silent drift but does not prove the transcription is correct.
@@ -192,7 +263,7 @@ both are reported rather than one being chosen.
 .venv/bin/python -m pytest tests/ -v
 ```
 
-19 tests, deliberately scoped to things that would change a *published number*
+21 tests, deliberately scoped to things that would change a *published number*
 rather than to coverage:
 
 1. **ISO3 mapping** — every WHR country maps, except a pinned known-unmappable
@@ -200,7 +271,7 @@ rather than to coverage:
    upstream rename).
 2. **Latest-year selection** — `load_vdem_govlr` returns the newest year, and
    ignores rows where `govlr` is missing.
-3. **Exact-year contemporaneous match** — asserts the matched happiness is the
+3. **Exact-year year-aligned match** — asserts the matched happiness is the
    `Year == govlr_year` row, and that a 2013 or pre-2011 reading lands in
    `dropped` rather than snapping to a neighbouring year.
 4. **Residual/label alignment** — regression test for the mislabelling bug
@@ -210,6 +281,13 @@ rather than to coverage:
 6. **FCS list integrity** — well-formed ISO3 codes, `XKX` handled deliberately,
    pinned list sizes (36 / 38) and pinned symmetric difference, plus the
    headline 1.324-point gap pinned directly.
+7. **HC3 changes inference, not the estimate** — the robust path must return the
+   same coefficient and sample as the conventional fit, with its own p-value and
+   a CI that brackets the estimate.
+8. **Same-sample comparison is not vacuous** — pins that the third column really
+   uses 2023–2025 happiness on the year-aligned membership (124 / 33), that its
+   happiness values differ from the year-aligned ones, and that re-sampling alone
+   flips the sign of the controlled coefficient.
 
 ## Licence and data terms
 

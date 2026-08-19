@@ -106,7 +106,7 @@ FCS_FY26_ISO3 = {
 }
 
 # World Bank FY19 "Harmonized List of Fragile Situations" (the pre-FCV-era
-# naming). Used as the contemporaneous FCS classification for the ideology
+# naming). Used as the period-matched FCS classification for the ideology
 # variable, since `govlr_year` clusters around 2015-2019 (V-Party's coverage
 # ceiling) rather than WHR's 2023-2025 happiness window.
 # Source: https://thedocs.worldbank.org/en/doc/b7176d1485821af6f7638e63e266c717-0090082025/original/FCSList-FY06toFY25.pdf?lang=en
@@ -258,7 +258,7 @@ def residualize(y: np.ndarray, covariates: np.ndarray) -> np.ndarray:
 def partial_correlation(df: pd.DataFrame, y_col: str, x_col: str, cov_cols: list[str]) -> dict:
     # Drop rows with missing covariates rather than crashing: WHR's panel
     # only has the 6-factor "Explained by:" decomposition from 2019 onward,
-    # so the contemporaneous specification (govlr_year mostly < 2019) has
+    # so the year-aligned specification (govlr_year mostly < 2019) has
     # many rows with NaN gdp_contrib/social_support_contrib. The resulting
     # `n` (via pearson_with_ci) reflects this restriction and is reported
     # separately from the raw-correlation n wherever both are shown.
@@ -286,6 +286,29 @@ def ols_controlled(df: pd.DataFrame, y_col: str, x_col: str, cov_cols: list[str]
     X = sm.add_constant(sub[[x_col] + cov_cols])
     model = sm.OLS(sub[y_col], X).fit()
     return model
+
+
+def ols_with_hc3(df: pd.DataFrame, y_col: str, x_col: str, cov_cols: list[str]):
+    """OLS plus HC3 heteroskedasticity-robust inference on `x_col`.
+
+    Conventional OLS standard errors assume homoskedastic errors. Cross-country
+    data of this kind routinely violates that (rich and poor countries differ
+    in residual spread), so both are reported rather than one being chosen: the
+    conventional p-value -- which the partial correlation is algebraically tied
+    to, and which the OLS-vs-partial agreement test pins -- and the HC3 robust
+    p-value. HC3 is the small-sample-friendly variant of the robust sandwich
+    estimator, which matters most for the n = 33 covariate-complete
+    year-aligned subset.
+
+    Returns `(model, hc3_p, (hc3_ci_low, hc3_ci_high))`. Note that
+    `get_robustcov_results` returns positional (not label-indexed) results, so
+    the coefficient position is looked up from the un-robust model.
+    """
+    model = ols_controlled(df, y_col, x_col, cov_cols)
+    j = list(model.params.index).index(x_col)
+    robust = model.get_robustcov_results(cov_type="HC3")
+    lo, hi = robust.conf_int()[j]
+    return model, float(robust.pvalues[j]), (float(lo), float(hi))
 
 
 def fcs_descriptive_comparison(df: pd.DataFrame, fcs_iso3: set[str]) -> dict:
@@ -386,7 +409,7 @@ def sensitivity_table(
     def add_row(label: str, subset: pd.DataFrame):
         # `partial_n` is the covariate-complete subset actually used for the
         # partial correlation, which can be far smaller than `n` (the raw
-        # sample) when covariates are missing -- as in the contemporaneous
+        # sample) when covariates are missing -- as in the year-aligned
         # specification, where WHR only publishes the GDP/social-support
         # decomposition from 2019 onward. Reported as its own column so the
         # two sample sizes are never conflated.
@@ -449,7 +472,7 @@ def sensitivity_table(
 # ---------------------------------------------------------------------------
 
 FCS_FY26_LABEL = "Excl. FCS (FY26, happiness-period 2023-2025)"
-FCS_FY19_LABEL = "Excl. FCS (FY19, ideology-period, contemporaneous w/ govlr)"
+FCS_FY19_LABEL = "Excl. FCS (FY19, ideology-period, matching govlr_year)"
 
 
 def main() -> None:
@@ -485,7 +508,7 @@ def main() -> None:
     )
 
     # --- Controlled: OLS + partial correlation ------------------------------
-    ols_model = ols_controlled(df, "happiness", "govlr", cov_cols)
+    ols_model, ols_hc3_p, ols_hc3_ci = ols_with_hc3(df, "happiness", "govlr", cov_cols)
     partial = partial_correlation(df, "happiness", "govlr", cov_cols)
 
     # Residuals are aligned to the covariate-complete subset, so labels and
@@ -510,48 +533,78 @@ def main() -> None:
     fcs_sets = {FCS_FY26_LABEL: FCS_FY26_ISO3, FCS_FY19_LABEL: FCS_FY19_ISO3}
     sens = sensitivity_table(df, cov_cols, fcs_sets)
 
-    # --- Contemporaneous specification: happiness matched to govlr_year ----
-    df_contemp = pd.read_csv(DATA / "merged_dataset_contemporaneous.csv")
-    dropped_contemp = pd.read_csv(DATA / "contemporaneous_dropped.csv")
+    # --- Year-aligned specification: happiness matched to govlr_year --------
+    df_aligned = pd.read_csv(DATA / "merged_dataset_year_aligned.csv")
+    dropped_aligned = pd.read_csv(DATA / "year_aligned_dropped.csv")
 
-    raw_pearson_c = pearson_with_ci(df_contemp["govlr"].to_numpy(), df_contemp["happiness"].to_numpy())
-    raw_spearman_c = spearman_with_ci(df_contemp["govlr"].to_numpy(), df_contemp["happiness"].to_numpy())
-    ols_model_c = ols_controlled(df_contemp, "happiness", "govlr", cov_cols)
-    partial_c = partial_correlation(df_contemp, "happiness", "govlr", cov_cols)
-    sens_c = sensitivity_table(
-        df_contemp, cov_cols, {FCS_FY19_LABEL: FCS_FY19_ISO3}, include_stale_cutoff=False
+    raw_pearson_a = pearson_with_ci(df_aligned["govlr"].to_numpy(), df_aligned["happiness"].to_numpy())
+    raw_spearman_a = spearman_with_ci(df_aligned["govlr"].to_numpy(), df_aligned["happiness"].to_numpy())
+    ols_model_a, ols_hc3_p_a, ols_hc3_ci_a = ols_with_hc3(
+        df_aligned, "happiness", "govlr", cov_cols
+    )
+    partial_a = partial_correlation(df_aligned, "happiness", "govlr", cov_cols)
+    sens_a = sensitivity_table(
+        df_aligned, cov_cols, {FCS_FY19_LABEL: FCS_FY19_ISO3}, include_stale_cutoff=False
     )
 
-    # Which Nordics actually survive into the contemporaneous covariate-complete
+    # Which Nordics actually survive into the year-aligned covariate-complete
     # subset. Only govlr_year == 2019 rows carry WHR's decomposition, so a row
     # labelled "Excl. Nordics" can drop fewer than 5 countries from the partial
     # correlation -- reported explicitly rather than left for a reader to find.
-    contemp_cov_index = df_contemp[["happiness", "govlr"] + cov_cols].dropna().index
-    _nordic_cov = df_contemp.loc[contemp_cov_index]
+    aligned_cov_index = df_aligned[["happiness", "govlr"] + cov_cols].dropna().index
+    _nordic_cov = df_aligned.loc[aligned_cov_index]
     nordics_in_cov = sorted(_nordic_cov.loc[_nordic_cov["is_nordic"], "iso3"].tolist())
     nordics_absent_from_cov = sorted(
-        set(df_contemp.loc[df_contemp["is_nordic"], "iso3"]) - set(nordics_in_cov)
+        set(df_aligned.loc[df_aligned["is_nordic"], "iso3"]) - set(nordics_in_cov)
     )
 
-    hover_text_contemp = [
+    # --- Same-sample control: separate re-timing from re-sampling -----------
+    # The main-vs-year-aligned comparison changes TWO things at once: the
+    # happiness period AND the set of countries (140 -> 124 raw, 140 -> 33
+    # controlled). A difference between those two columns therefore cannot be
+    # attributed to re-timing. These two frames hold the sample membership
+    # fixed at the year-aligned sample while KEEPING the main specification's
+    # 2023-2025 happiness values, which isolates the two effects:
+    #   main(140)      -> main(same sample)  = effect of re-sampling
+    #   main(same)     -> year-aligned       = effect of re-timing
+    aligned_iso3 = set(df_aligned["iso3"])
+    aligned_cov_iso3 = set(df_aligned.loc[aligned_cov_index, "iso3"])
+    df_main_same_raw = df[df["iso3"].isin(aligned_iso3)]
+    df_main_same_cov = df[df["iso3"].isin(aligned_cov_iso3)]
+
+    raw_pearson_same = pearson_with_ci(
+        df_main_same_raw["govlr"].to_numpy(), df_main_same_raw["happiness"].to_numpy()
+    )
+    raw_spearman_same = spearman_with_ci(
+        df_main_same_raw["govlr"].to_numpy(), df_main_same_raw["happiness"].to_numpy()
+    )
+    ols_model_same, ols_hc3_p_same, ols_hc3_ci_same = ols_with_hc3(
+        df_main_same_cov, "happiness", "govlr", cov_cols
+    )
+    partial_same = partial_correlation(df_main_same_cov, "happiness", "govlr", cov_cols)
+
+    hover_text_aligned = [
         f"{row.whr_country_name} ({row.iso3})<br>"
-        f"matched WHR year: {int(row.govlr_year)} (= govlr_year)<br>"
+        f"matched WHR year: {int(row.govlr_year)} (= govlr_year, window ends here)<br>"
+        f"happiness window: ~{int(row.govlr_year) - 2}-{int(row.govlr_year)}<br>"
         f"govlr: {row.govlr:.3f}<br>"
         f"happiness: {row.happiness:.3f}"
-        for row in df_contemp.itertuples()
+        for row in df_aligned.itertuples()
     ]
     make_scatter(
-        x=df_contemp["govlr"].to_numpy(),
-        y=df_contemp["happiness"].to_numpy(),
-        labels=df_contemp["iso3"].tolist(),
+        x=df_aligned["govlr"].to_numpy(),
+        y=df_aligned["happiness"].to_numpy(),
+        labels=df_aligned["iso3"].tolist(),
         title=(
-            "CONTEMPORANEOUS MATCH: Government economic left-right vs. Happiness, both measured "
-            "in the same period (WHR row = govlr_year, approximate 3-year trailing average)"
+            "YEAR-ALIGNED: Government economic left-right vs. Happiness, with the happiness "
+            "window's ENDING year set to govlr_year<br><sub>Not contemporaneous: the WHR figure "
+            "is a 3-year trailing average, so a govlr_year = 2019 point uses ~2017-2019 "
+            "happiness, which may largely predate the coded government</sub>"
         ),
         xaxis_title="Government coalition economic left-right (V-Party, higher = more right)",
-        yaxis_title="Life evaluation, 3-year average (WHR row matching govlr_year)",
-        out_stem=OUTPUT / "scatter_raw_contemporaneous",
-        hover_text=hover_text_contemp,
+        yaxis_title="Life evaluation, 3-year average ending in govlr_year (WHR 2026 panel)",
+        out_stem=OUTPUT / "scatter_raw_year_aligned",
+        hover_text=hover_text_aligned,
     )
 
     # --- FCS vs. non-FCS descriptive comparison (not a correlation) --------
@@ -639,7 +692,7 @@ def main() -> None:
         "ideology was coded and the end of WHR's 2023-2025 happiness window. This is disclosed "
         "inside the `1984-2019` range in caveat 1 above, but is called out separately here "
         "because a gap of that size is not meaningfully a measurement of the same political "
-        "period at all. It is excluded entirely from the contemporaneous specification below "
+        "period at all. It is excluded entirely from the year-aligned specification below "
         "(WHR's panel starts in 2011)."
     )
     lines.append("")
@@ -710,15 +763,25 @@ def main() -> None:
         f"{govlr_ci[1]:.4f}], p = {govlr_p:.4f}, n = {int(ols_model.nobs)}"
     )
     lines.append(
-        f"- Partial correlation (residualized) r = {partial['r']:.3f}, 95% CI "
-        f"[{partial['ci_low']:.3f}, {partial['ci_high']:.3f}], p = {partial['p']:.4f}, "
-        f"n = {partial['n']}"
+        f"- **HC3 heteroskedasticity-robust inference on the same coefficient:** p = "
+        f"{ols_hc3_p:.4f}, 95% CI [{ols_hc3_ci[0]:.4f}, {ols_hc3_ci[1]:.4f}]. Conventional OLS "
+        "standard errors assume homoskedastic errors, which cross-country data of this kind "
+        "routinely violates, so both are reported. The robust p-value is the more conservative "
+        "of the two here, i.e. the conventional figure slightly overstates the evidence."
     )
     lines.append(
-        f"- This does not clear the conventional p < 0.05 threshold (p = {partial['p']:.4f}). "
-        "It should not be interpreted as evidence of a relationship between government ideology "
-        "and happiness once GDP and social support are controlled for. The point estimate and "
-        "confidence interval are reported above as given, without further characterization."
+        f"- Partial correlation (residualized) r = {partial['r']:.3f}, 95% CI "
+        f"[{partial['ci_low']:.3f}, {partial['ci_high']:.3f}], p = {partial['p']:.4f}, "
+        f"n = {partial['n']}. (This p-value is algebraically tied to the *conventional* OLS "
+        "t-test above, not to the robust one.)"
+    )
+    lines.append(
+        f"- This does not clear the conventional p < 0.05 threshold (p = {partial['p']:.4f}), "
+        f"and clears it by even less under HC3 (p = {ols_hc3_p:.4f}). It should not be "
+        "interpreted as evidence of a relationship between government ideology and happiness "
+        "once GDP and social support are controlled for. Equally, failing to reject the null is "
+        "not evidence that the association *is* zero: the confidence interval above still spans "
+        "a range from approximately zero to a modest negative association."
     )
     lines.append(f"- Full OLS R-squared = {ols_model.rsquared:.3f}")
     lines.append("- See `scatter_residualized.html` / `.png` (added-variable plot).")
@@ -838,107 +901,142 @@ def main() -> None:
         "why both are reported above rather than picking one."
     )
     lines.append("")
-    lines.append("## Contemporaneous specification: ideology and happiness measured in the same period")
+    lines.append("## Year-aligned specification: happiness window ending in `govlr_year`")
     lines.append("")
     lines.append(
         "All results above compare `govlr` (measured in `govlr_year`, mostly 2015-2019) against "
         "WHR's 2023-2025 happiness average -- a 4+ year gap. This section instead matches each "
-        "country's happiness value to the WHR row for its own `govlr_year`, so ideology and "
-        "happiness are measured in the same period. WHR's published happiness figure is itself a "
-        "3-year trailing average (e.g. the `govlr_year = 2019` row is WHR's average over "
-        "2017-2019), so this match is **approximate by construction**, not an exact same-year "
-        "comparison."
+        "country's happiness value to the WHR row for its own `govlr_year`."
+    )
+    lines.append("")
+    lines.append(
+        "**Why this is called \"year-aligned\" and not \"contemporaneous\".** Two features of the "
+        "sources mean this is *not* a measurement of happiness under the government being coded:"
+    )
+    lines.append("")
+    lines.append(
+        "1. **WHR rows are 3-year trailing averages.** The `Year` column labels the *end* of the "
+        "window, so the `govlr_year = 2019` row is WHR's average over roughly **2017-2019**."
+    )
+    lines.append(
+        "2. **V-Party codings are election-anchored.** `govlr` describes the governing coalition "
+        "formed at a particular election, not a continuously-updated annual reading."
+    )
+    lines.append("")
+    lines.append(
+        "Combining the two: a country coded in 2019 is paired with a happiness window that can "
+        "**substantially predate the government being coded** -- up to two of its three years may "
+        "fall under the previous government. What this match does is align the *ending year* of "
+        "the happiness window with the ideology coding year. It does **not** measure happiness "
+        "during that government's tenure, and it should not be described as a contemporaneous "
+        "or same-period comparison."
     )
     lines.append("")
     lines.append("### Coverage cost")
     lines.append("")
-    n_contemp = len(df_contemp)
+    n_aligned = len(df_aligned)
     lines.append(
-        f"- Contemporaneous n = {n_contemp}, vs. n = {n} in the main (2023-2025) specification "
-        f"above ({len(dropped_contemp)} countries dropped)."
+        f"- Year-aligned n = {n_aligned}, vs. n = {n} in the main (2023-2025) specification "
+        f"above ({len(dropped_aligned)} countries dropped)."
     )
-    if n_contemp < 100:
+    if n_aligned < 100:
         lines.append(
-            f"- **Flag: the contemporaneous sample (n = {n_contemp}) is below 100 countries.** "
+            f"- **Flag: the year-aligned sample (n = {n_aligned}) is below 100 countries.** "
             "Treat its estimates as less stable than the main specification's."
         )
     lines.append(
         "- WHR's panel starts at 2011, so countries with `govlr_year` before 2011 cannot be "
-        "matched at all; a few countries with `govlr_year` >= 2011 are also dropped because WHR "
-        "did not report that specific country in that specific year (e.g. no WHR report was "
-        "published at all in 2013)."
+        "matched at all. A few countries with `govlr_year` >= 2011 are also dropped because the "
+        "workbook has no row for that country in that specific year."
+    )
+    lines.append(
+        "- The largest single such gap is **2013**: the WHR 2026 \"Data for Figure 2.1\" workbook "
+        "contains **no `Year == 2013` row at all** (its panel runs 2011, 2012, 2014, ..., 2025), "
+        "so the 9 countries with `govlr_year = 2013` have nothing to match against. To be precise "
+        "about what this is: it is a gap in *this workbook's* panel, **not** an absence of a 2013 "
+        "edition of the report -- the World Happiness Report 2013 was published. No neighbouring "
+        "year is substituted; the match is strict exact-year."
     )
     lines.append("")
-    lines.append(f"Dropped countries (n = {len(dropped_contemp)}), by `govlr_year`:")
+    lines.append(f"Dropped countries (n = {len(dropped_aligned)}), by `govlr_year`:")
     lines.append("")
     lines.append("| ISO3 | Country | govlr_year |")
     lines.append("|---|---|---|")
-    for _, row in dropped_contemp.iterrows():
+    for _, row in dropped_aligned.iterrows():
         lines.append(f"| {row['iso3']} | {row['whr_country_name']} | {int(row['govlr_year'])} |")
     lines.append("")
-    lines.append("### Raw bivariate correlation (uncontrolled, contemporaneous)")
+    lines.append("### Raw bivariate correlation (uncontrolled, year-aligned)")
     lines.append("")
     lines.append(
-        f"- Pearson r = {raw_pearson_c['r']:.3f}, 95% CI [{raw_pearson_c['ci_low']:.3f}, "
-        f"{raw_pearson_c['ci_high']:.3f}], p = {raw_pearson_c['p']:.4f}, n = {raw_pearson_c['n']}"
+        f"- Pearson r = {raw_pearson_a['r']:.3f}, 95% CI [{raw_pearson_a['ci_low']:.3f}, "
+        f"{raw_pearson_a['ci_high']:.3f}], p = {raw_pearson_a['p']:.4f}, n = {raw_pearson_a['n']}"
     )
     lines.append(
-        f"- Spearman rho = {raw_spearman_c['rho']:.3f}, 95% bootstrap CI "
-        f"[{raw_spearman_c['ci_low']:.3f}, {raw_spearman_c['ci_high']:.3f}], "
-        f"p = {raw_spearman_c['p']:.4f}, n = {raw_spearman_c['n']}"
+        f"- Spearman rho = {raw_spearman_a['rho']:.3f}, 95% bootstrap CI "
+        f"[{raw_spearman_a['ci_low']:.3f}, {raw_spearman_a['ci_high']:.3f}], "
+        f"p = {raw_spearman_a['p']:.4f}, n = {raw_spearman_a['n']}"
     )
-    lines.append("- See `scatter_raw_contemporaneous.html` / `.png`.")
+    lines.append("- See `scatter_raw_year_aligned.html` / `.png`.")
     lines.append("")
-    lines.append("### Controlled for log GDP per capita + social support (contemporaneous)")
+    lines.append("### Controlled for log GDP per capita + social support (year-aligned)")
     lines.append("")
-    n_contemp_covariates = int(ols_model_c.nobs)
+    n_aligned_covariates = int(ols_model_a.nobs)
     lines.append(
-        "**Additional coverage cost specific to this covariate-controlled contemporaneous "
+        "**Additional coverage cost specific to this covariate-controlled year-aligned "
         "result:** WHR's panel only includes the six-factor \"Explained by:\" decomposition "
         "(GDP per capita, social support, etc.) from **2019 onward**; earlier years carry only "
         "the life-evaluation score itself. Since most `govlr_year` values are pre-2019, the "
-        f"GDP/social-support-controlled results below use only n = {n_contemp_covariates} "
-        f"countries (those with `govlr_year` = 2019), not the full contemporaneous n = "
-        f"{n_contemp} used for the raw correlation above."
+        f"GDP/social-support-controlled results below use only n = {n_aligned_covariates} "
+        f"countries (those with `govlr_year` = 2019), not the full year-aligned n = "
+        f"{n_aligned} used for the raw correlation above."
     )
-    if n_contemp_covariates < 100:
+    if n_aligned_covariates < 100:
         lines.append(
-            f"- **Flag: this covariate-controlled contemporaneous sample (n = "
-            f"{n_contemp_covariates}) is well below 100 countries.** Treat these controlled "
-            "contemporaneous estimates as considerably less stable than either the raw "
-            "contemporaneous correlation or the main specification's controlled estimate."
+            f"- **Flag: this covariate-controlled year-aligned sample (n = "
+            f"{n_aligned_covariates}) is well below 100 countries.** Treat these controlled "
+            "year-aligned estimates as considerably less stable than either the raw "
+            "year-aligned correlation or the main specification's controlled estimate. Note also "
+            "that this subset is not a random 33 countries: it is exactly the set with "
+            "`govlr_year = 2019`, so it is *selected*, not merely small."
         )
     lines.append("")
-    govlr_coef_c = ols_model_c.params["govlr"]
-    govlr_ci_c = ols_model_c.conf_int().loc["govlr"].tolist()
-    govlr_p_c = ols_model_c.pvalues["govlr"]
+    govlr_coef_a = ols_model_a.params["govlr"]
+    govlr_ci_a = ols_model_a.conf_int().loc["govlr"].tolist()
+    govlr_p_a = ols_model_a.pvalues["govlr"]
     lines.append(
-        f"- OLS coefficient on govlr = {govlr_coef_c:.4f}, 95% CI [{govlr_ci_c[0]:.4f}, "
-        f"{govlr_ci_c[1]:.4f}], p = {govlr_p_c:.4f}, n = {n_contemp_covariates}"
+        f"- OLS coefficient on govlr = {govlr_coef_a:.4f}, 95% CI [{govlr_ci_a[0]:.4f}, "
+        f"{govlr_ci_a[1]:.4f}], p = {govlr_p_a:.4f}, n = {n_aligned_covariates}"
     )
     lines.append(
-        f"- Partial correlation (residualized) r = {partial_c['r']:.3f}, 95% CI "
-        f"[{partial_c['ci_low']:.3f}, {partial_c['ci_high']:.3f}], p = {partial_c['p']:.4f}, "
-        f"n = {partial_c['n']}"
+        f"- **HC3 heteroskedasticity-robust inference on the same coefficient:** p = "
+        f"{ols_hc3_p_a:.4f}, 95% CI [{ols_hc3_ci_a[0]:.4f}, {ols_hc3_ci_a[1]:.4f}]. HC3 is the "
+        "small-sample variant of the robust sandwich estimator, which matters most at this n."
     )
     lines.append(
-        f"- This does not clear the conventional p < 0.05 threshold (p = {partial_c['p']:.4f}). "
-        "It should not be interpreted as evidence of a relationship between government ideology "
-        "and happiness once GDP and social support are controlled for. The point estimate and "
-        "confidence interval are reported above as given, without further characterization."
-        if partial_c["p"] >= 0.05
-        else f"- This clears the conventional p < 0.05 threshold (p = {partial_c['p']:.4f})."
+        f"- Partial correlation (residualized) r = {partial_a['r']:.3f}, 95% CI "
+        f"[{partial_a['ci_low']:.3f}, {partial_a['ci_high']:.3f}], p = {partial_a['p']:.4f}, "
+        f"n = {partial_a['n']}. (Tied to the *conventional* OLS t-test, not the robust one.)"
     )
-    lines.append(f"- Full OLS R-squared = {ols_model_c.rsquared:.3f}")
+    lines.append(
+        f"- This does not clear the conventional p < 0.05 threshold (p = {partial_a['p']:.4f}), "
+        f"nor under HC3 (p = {ols_hc3_p_a:.4f}). It should not be interpreted as evidence of a "
+        "relationship between government ideology and happiness once GDP and social support are "
+        "controlled for. Given the CI width at n = "
+        f"{n_aligned_covariates}, it is equally not evidence of *absence* of a relationship: this "
+        "specification has very little power to detect one either way."
+        if partial_a["p"] >= 0.05
+        else f"- This clears the conventional p < 0.05 threshold (p = {partial_a['p']:.4f})."
+    )
+    lines.append(f"- Full OLS R-squared = {ols_model_a.rsquared:.3f}")
     lines.append("")
-    lines.append("### Sensitivity checks (contemporaneous)")
+    lines.append("### Sensitivity checks (year-aligned)")
     lines.append("")
     lines.append(
         "Leave-one-region-out, a Nordic-specific exclusion, and the World Bank FY19 FCS exclusion "
         "(period-appropriate for this specification, since `govlr_year` is the matched period). "
         "**Two sample sizes are reported per row and they are not interchangeable:** `n` is the "
         "raw-correlation sample, while `n (partial)` is the covariate-complete subset the partial "
-        f"correlation actually uses. The latter falls as low as {int(sens_c['partial_n'].min())} "
+        f"correlation actually uses. The latter falls as low as {int(sens_a['partial_n'].min())} "
         "here, because only `govlr_year = 2019` rows carry WHR's GDP/social-support "
         "decomposition:"
     )
@@ -948,7 +1046,7 @@ def main() -> None:
         "n (partial) | partial r (GDP+social support) |"
     )
     lines.append("|---|---|---|---|---|---|---|")
-    for _, row in sens_c.iterrows():
+    for _, row in sens_a.iterrows():
         raw_ci = row.get("raw_ci", "")
         lines.append(
             f"| {row['Exclusion']} | {row['n']} | {row['raw_r']:.3f} | {raw_ci} | "
@@ -967,52 +1065,216 @@ def main() -> None:
         "controlled statistic can actually see."
     )
     lines.append("")
-    lines.append("### Side-by-side comparison: contemporaneous vs. 2023-2025 (main) specification")
+    lines.append("### Side-by-side comparison, with the sample held fixed")
     lines.append("")
-    lines.append("| Metric | 2023-2025 (main) | Contemporaneous |")
-    lines.append("|---|---|---|")
-    lines.append(f"| n (raw correlation) | {n} | {n_contemp} |")
     lines.append(
-        f"| n (covariate-controlled) | {int(ols_model.nobs)} | {n_contemp_covariates} |"
+        "Comparing the main specification directly against the year-aligned one changes **two "
+        "things at once**: the happiness period *and* the set of countries (140 -> 124 raw, "
+        "140 -> 33 controlled). A difference between those two columns therefore cannot be "
+        "attributed to re-timing. The middle column fixes this: it keeps the main specification's "
+        "**2023-2025 happiness values** but restricts the sample to the year-aligned membership. "
+        "Reading left-to-right then separates the two effects:"
+    )
+    lines.append("")
+    lines.append(
+        "- **column 1 -> column 2 = effect of re-sampling** (same happiness period, fewer countries)"
+    )
+    lines.append(
+        "- **column 2 -> column 3 = effect of re-timing** (same countries, different happiness period)"
+    )
+    lines.append("")
+    lines.append(
+        "Note that within the middle column the raw rows use the "
+        f"{len(df_main_same_raw)}-country year-aligned sample while the controlled rows use the "
+        f"{int(ols_model_same.nobs)}-country covariate-complete subset, mirroring the asymmetry in "
+        "column 3."
+    )
+    lines.append("")
+    govlr_coef_same = ols_model_same.params["govlr"]
+    govlr_p_same = ols_model_same.pvalues["govlr"]
+    lines.append(
+        "| Metric | 2023-2025, full sample | 2023-2025, year-aligned sample | Year-aligned |"
+    )
+    lines.append("|---|---|---|---|")
+    lines.append(
+        f"| n (raw correlation) | {n} | {len(df_main_same_raw)} | {n_aligned} |"
+    )
+    lines.append(
+        f"| n (covariate-controlled) | {int(ols_model.nobs)} | {int(ols_model_same.nobs)} | "
+        f"{n_aligned_covariates} |"
     )
     lines.append(
         f"| Raw Pearson r [95% CI] | {raw_pearson['r']:.3f} [{raw_pearson['ci_low']:.3f}, "
-        f"{raw_pearson['ci_high']:.3f}] | {raw_pearson_c['r']:.3f} "
-        f"[{raw_pearson_c['ci_low']:.3f}, {raw_pearson_c['ci_high']:.3f}] |"
+        f"{raw_pearson['ci_high']:.3f}] | {raw_pearson_same['r']:.3f} "
+        f"[{raw_pearson_same['ci_low']:.3f}, {raw_pearson_same['ci_high']:.3f}] | "
+        f"{raw_pearson_a['r']:.3f} "
+        f"[{raw_pearson_a['ci_low']:.3f}, {raw_pearson_a['ci_high']:.3f}] |"
     )
-    lines.append(f"| Raw Pearson p | {raw_pearson['p']:.4f} | {raw_pearson_c['p']:.4f} |")
-    lines.append(f"| Raw Spearman rho | {raw_spearman['rho']:.3f} | {raw_spearman_c['rho']:.3f} |")
+    lines.append(
+        f"| Raw Pearson p | {raw_pearson['p']:.4f} | {raw_pearson_same['p']:.4f} | "
+        f"{raw_pearson_a['p']:.4f} |"
+    )
+    lines.append(
+        f"| Raw Spearman rho | {raw_spearman['rho']:.3f} | {raw_spearman_same['rho']:.3f} | "
+        f"{raw_spearman_a['rho']:.3f} |"
+    )
     lines.append(
         f"| Partial r (GDP+social support) [95% CI] | {partial['r']:.3f} "
-        f"[{partial['ci_low']:.3f}, {partial['ci_high']:.3f}] | {partial_c['r']:.3f} "
-        f"[{partial_c['ci_low']:.3f}, {partial_c['ci_high']:.3f}] |"
-    )
-    lines.append(f"| Partial r p | {partial['p']:.4f} | {partial_c['p']:.4f} |")
-    lines.append(f"| OLS coefficient on govlr | {govlr_coef:.4f} | {govlr_coef_c:.4f} |")
-    lines.append("")
-    both_not_significant = (
-        raw_pearson["p"] >= 0.05
-        and partial["p"] >= 0.05
-        and raw_pearson_c["p"] >= 0.05
-        and partial_c["p"] >= 0.05
+        f"[{partial['ci_low']:.3f}, {partial['ci_high']:.3f}] | {partial_same['r']:.3f} "
+        f"[{partial_same['ci_low']:.3f}, {partial_same['ci_high']:.3f}] | {partial_a['r']:.3f} "
+        f"[{partial_a['ci_low']:.3f}, {partial_a['ci_high']:.3f}] |"
     )
     lines.append(
-        "**Does the conclusion change under contemporaneous matching?** "
+        f"| Partial r p (conventional) | {partial['p']:.4f} | {partial_same['p']:.4f} | "
+        f"{partial_a['p']:.4f} |"
+    )
+    lines.append(
+        f"| OLS coefficient on govlr | {govlr_coef:.4f} | {govlr_coef_same:.4f} | "
+        f"{govlr_coef_a:.4f} |"
+    )
+    lines.append(
+        f"| OLS p (conventional) | {govlr_p:.4f} | {govlr_p_same:.4f} | {govlr_p_a:.4f} |"
+    )
+    lines.append(
+        f"| OLS p (HC3 robust) | {ols_hc3_p:.4f} | {ols_hc3_p_same:.4f} | {ols_hc3_p_a:.4f} |"
+    )
+    lines.append("")
+    raw_resample = raw_pearson_same["r"] - raw_pearson["r"]
+    raw_retime = raw_pearson_a["r"] - raw_pearson_same["r"]
+    coef_resample = govlr_coef_same - govlr_coef
+    coef_retime = govlr_coef_a - govlr_coef_same
+    lines.append("**Decomposition of the raw Pearson r.**")
+    lines.append("")
+    lines.append(
+        f"- Re-sampling (140 -> {len(df_main_same_raw)} countries, happiness period unchanged): "
+        f"{raw_pearson['r']:.3f} -> {raw_pearson_same['r']:.3f} ({raw_resample:+.3f})"
+    )
+    lines.append(
+        f"- Re-timing (same {len(df_main_same_raw)} countries, 2023-2025 -> window ending in "
+        f"govlr_year): {raw_pearson_same['r']:.3f} -> {raw_pearson_a['r']:.3f} ({raw_retime:+.3f})"
+    )
+    lines.append(
+        "- So of the total shift between the outer columns, "
         + (
-            "No. In both the main (2023-2025) and contemporaneous specifications, the raw and "
-            "GDP/social-support-controlled correlations between government ideology and happiness "
-            "are small in magnitude and not statistically significant at conventional thresholds. "
-            "Fixing the multi-year gap between ideology and happiness measurement does not surface "
-            "a relationship that the staleness was hypothetically masking."
-            if both_not_significant
-            else "Yes, partially: the significance pattern differs between specifications (see the "
-            "p-values in the table above) -- treat this as a reason for caution rather than a "
-            "resolved finding, given the contemporaneous sample's smaller n and the approximate "
-            "nature of the govlr_year match."
+            "**most is attributable to changing which countries are in the sample, not to "
+            "re-timing.**"
+            if abs(raw_resample) > abs(raw_retime)
+            else "**most is attributable to re-timing rather than to sample composition.**"
         )
     )
     lines.append("")
-
+    lines.append("**Decomposition of the controlled OLS coefficient.**")
+    lines.append("")
+    lines.append(
+        f"- Re-sampling ({int(ols_model.nobs)} -> {int(ols_model_same.nobs)} countries, happiness "
+        f"period unchanged): {govlr_coef:.4f} -> {govlr_coef_same:.4f} ({coef_resample:+.4f})"
+    )
+    lines.append(
+        f"- Re-timing (same {int(ols_model_same.nobs)} countries): {govlr_coef_same:.4f} -> "
+        f"{govlr_coef_a:.4f} ({coef_retime:+.4f})"
+    )
+    lines.append(
+        "- The controlled estimate's sign flip between the outer columns is therefore "
+        + (
+            "driven by **re-sampling**, not by re-timing: restricting to the 33 `govlr_year = "
+            "2019` countries already flips it while still using 2023-2025 happiness."
+            if abs(coef_resample) > abs(coef_retime)
+            else "driven mainly by **re-timing** rather than by sample composition."
+        )
+    )
+    lines.append("")
+    all_not_significant = all(
+        p >= 0.05
+        for p in (
+            raw_pearson["p"],
+            partial["p"],
+            ols_hc3_p,
+            raw_pearson_same["p"],
+            partial_same["p"],
+            ols_hc3_p_same,
+            raw_pearson_a["p"],
+            partial_a["p"],
+            ols_hc3_p_a,
+        )
+    )
+    lines.append("**Does the conclusion change under year-aligned matching?**")
+    lines.append("")
+    if all_not_significant:
+        lines.append(
+            "No -- and now that the sample is held fixed, the reason is clearer than before. "
+            "Across all three columns, and under both conventional and HC3 robust inference, "
+            "neither the raw nor the GDP/social-support-controlled association between government "
+            "ideology and happiness reaches conventional significance. Re-timing moves the raw "
+            f"correlation by only {raw_retime:+.3f}, which is "
+            + (
+                "smaller than"
+                if abs(raw_retime) < abs(raw_resample)
+                else "comparable to or larger than"
+            )
+            + " the movement caused simply by dropping countries. The earlier version of this "
+            "table could not support that statement, because it changed period and sample "
+            "simultaneously."
+        )
+        lines.append("")
+        lines.append(
+            "Two things this does **not** establish. First, it does not show the association is "
+            "zero: the main controlled CI still spans roughly "
+            f"[{partial['ci_low']:.2f}, {partial['ci_high']:.2f}], and the year-aligned controlled "
+            f"CI is far wider still at n = {n_aligned_covariates}. Second, because the alignment "
+            "only matches the *ending year* of a 3-year happiness window to the ideology coding "
+            "year, this is not a test of whether happiness responds to a government *during its "
+            "tenure*. It is a weaker check: that the near-zero result is not an artifact of the "
+            "4+ year gap in the main specification."
+        )
+    else:
+        lines.append(
+            "The significance pattern differs across the three columns (see the p-values above). "
+            "Because the middle column isolates re-sampling from re-timing, compare column 2 "
+            "against columns 1 and 3 before attributing any difference to the timing fix."
+        )
+    lines.append("")
+    lines.append("## Limitations")
+    lines.append("")
+    lines.append(
+        "In addition to the three caveats at the top of this document (stale ideology data, the "
+        "affine-transform assumption behind the covariate control, and the absence of any causal "
+        "identification), the following bound what these numbers can support."
+    )
+    lines.append("")
+    lines.append(
+        "- **Results are country-weighted, not population-weighted.** Every country contributes "
+        "one observation, so Iceland and India carry equal weight. These are associations across "
+        "national observations; they are not statements about the experience of the average "
+        "person, and a population-weighted analysis could differ substantially."
+    )
+    _fcs26_missing = sorted(FCS_FY26_ISO3 - set(df["iso3"]))
+    lines.append(
+        "- **The FCS descriptive gap rests on a selected subset of the FCS list.** The headline "
+        f"{fcs_stats['diff_non_minus_fcs']:.2f}-point difference covers only the "
+        f"{fcs_stats['n_fcs']} FY26 FCS countries that survive into this joined sample, out of "
+        f"{len(FCS_FY26_ISO3)} on the published FY26 list. The other {len(_fcs26_missing)} are "
+        "absent for two distinct reasons. **Afghanistan** is the only one that has a WHR "
+        "2023-2025 life evaluation but no usable `v2xpas_economic_government` value, so it is "
+        f"lost to the ISO3 join specifically. The remaining {len(_fcs26_missing) - 1} -- "
+        "including South Sudan, Syria, Sudan, Haiti, the Central African Republic, Burundi and "
+        "Eritrea -- are not reported in WHR's 2023-2025 window at all, so no happiness figure "
+        "exists for them here (see `join_diagnostics.md`). Either way the excluded countries are "
+        "not a random subset of FCS countries, and several of the absences are plausibly "
+        "correlated with the severity of fragility itself. The gap therefore describes this "
+        "analytical sample and should not be reported as the FCS/non-FCS happiness gap in general."
+    )
+    lines.append(
+        "- **All confidence intervals understate total uncertainty.** They treat the V-Party "
+        "expert-coded ideology estimates and the Gallup-derived WHR national means as *observed "
+        "without error*. In reality both carry substantial measurement uncertainty: V-Dem "
+        "publishes credible intervals for its expert-model estimates, WHR publishes sampling "
+        "confidence intervals around each national average (typically ~1,000 respondents per "
+        "country-year), and the 3-year averaging adds further smoothing. None of that is "
+        "propagated here, so the intervals reported above reflect sampling variability in the "
+        "cross-country regression only, not the full error budget. Attenuation from measurement "
+        "error in `govlr` would, if anything, bias the estimated association toward zero."
+    )
+    lines.append("")
     (OUTPUT / "summary.md").write_text("\n".join(lines))
     print((OUTPUT / "summary.md").read_text())
 

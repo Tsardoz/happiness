@@ -48,7 +48,7 @@ def test_every_whr_2025_country_maps_to_iso3():
 
 
 def test_full_whr_panel_unmappables_are_only_the_known_ones():
-    """The contemporaneous spec uses the whole 2011-2025 panel, so unmappable
+    """The year-aligned spec uses the whole 2011-2025 panel, so unmappable
     names there matter too. Any new one should fail loudly rather than be
     silently excluded."""
     whr = pd.read_excel(B.WHR_XLSX)
@@ -122,7 +122,7 @@ def test_load_vdem_govlr_ignores_rows_missing_govlr(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# 3. Contemporaneous match is exact-year, with no neighbour-year fallback
+# 3. Year-aligned match is exact-year, with no neighbour-year fallback
 # ---------------------------------------------------------------------------
 
 def _panel_row(iso3, name, year, happiness):
@@ -140,8 +140,9 @@ def _panel_row(iso3, name, year, happiness):
     }
 
 
-def test_contemporaneous_match_is_exact_year_and_drops_unmatched(monkeypatch):
-    # WHR has no 2013 report at all, mirroring the real panel.
+def test_year_aligned_match_is_exact_year_and_drops_unmatched(monkeypatch):
+    # The WHR26 Figure 2.1 workbook has no Year == 2013 row, mirroring the real
+    # panel. (The 2013 edition of the report exists; the workbook row does not.)
     panel = pd.DataFrame(
         [
             _panel_row("AAA", "Aland", 2012, 5.0),
@@ -165,7 +166,7 @@ def test_contemporaneous_match_is_exact_year_and_drops_unmatched(monkeypatch):
         ]
     )
 
-    matched, dropped = B.build_contemporaneous(merged_2025)
+    matched, dropped = B.build_year_aligned(merged_2025)
 
     assert matched["iso3"].tolist() == ["AAA"]
     # the 2014 value, not 2012's 5.0 or 2019's 7.0
@@ -175,7 +176,7 @@ def test_contemporaneous_match_is_exact_year_and_drops_unmatched(monkeypatch):
     assert "Year" not in matched.columns
 
 
-def test_contemporaneous_drops_pre_2011_govlr_years(monkeypatch):
+def test_year_aligned_drops_pre_2011_govlr_years(monkeypatch):
     panel = pd.DataFrame([_panel_row("AAA", "Aland", 2011, 5.0)])
     monkeypatch.setattr(B, "load_whr_panel", lambda: panel)
 
@@ -184,7 +185,7 @@ def test_contemporaneous_drops_pre_2011_govlr_years(monkeypatch):
           "govlr": 0.5, "govlr_year": 1984, "region_code": 4.0,
           "region_label": "y", "is_nordic": False}]
     )
-    matched, dropped = B.build_contemporaneous(merged_2025)
+    matched, dropped = B.build_year_aligned(merged_2025)
     assert len(matched) == 0
     assert dropped["govlr_year"].tolist() == [1984]
 
@@ -244,15 +245,68 @@ def test_partial_correlation_p_matches_ols_p_on_real_data():
     assert partial["n"] == int(model.nobs)
 
 
-def test_partial_correlation_p_matches_ols_p_contemporaneous():
-    """Same check on the covariate-sparse contemporaneous frame, where the
+def test_partial_correlation_p_matches_ols_p_year_aligned():
+    """Same check on the covariate-sparse year-aligned frame, where the
     dropna() paths in the two functions could plausibly diverge."""
-    df = pd.read_csv(DATA / "merged_dataset_contemporaneous.csv")
+    df = pd.read_csv(DATA / "merged_dataset_year_aligned.csv")
     partial = A.partial_correlation(df, "happiness", "govlr", COV_COLS)
     model = A.ols_controlled(df, "happiness", "govlr", COV_COLS)
 
     assert partial["n"] == int(model.nobs)
     assert partial["p"] == pytest.approx(model.pvalues["govlr"], rel=1e-6)
+
+
+def test_hc3_matches_conventional_coefficient_but_own_pvalue():
+    """HC3 must not change the point estimate -- only the inference. This pins
+    that the robust path reports the *same* coefficient (so the two p-values in
+    summary.md describe one estimate, not two) while producing its own p-value
+    from a different variance estimator."""
+    df = pd.read_csv(DATA / "merged_dataset.csv")
+    model, hc3_p, (lo, hi) = A.ols_with_hc3(df, "happiness", "govlr", COV_COLS)
+
+    # Same estimate, same sample.
+    assert model.params["govlr"] == pytest.approx(-0.6093, abs=5e-4)
+    assert int(model.nobs) == 140
+    # Robust inference is a genuinely different number here, and in this dataset
+    # it is the more conservative one.
+    assert hc3_p != pytest.approx(model.pvalues["govlr"], rel=1e-6)
+    assert hc3_p > model.pvalues["govlr"]
+    # CI must still bracket the point estimate.
+    assert lo < model.params["govlr"] < hi
+
+
+# ---------------------------------------------------------------------------
+# 7. Same-sample comparison separates re-timing from re-sampling
+# ---------------------------------------------------------------------------
+
+def test_same_sample_restriction_isolates_retiming():
+    """The published side-by-side table claims to separate the effect of
+    re-timing from the effect of re-sampling. That only holds if the middle
+    column really is the main specification's happiness values on the
+    year-aligned membership, so pin both the membership and the resulting
+    figures."""
+    main = pd.read_csv(DATA / "merged_dataset.csv")
+    aligned = pd.read_csv(DATA / "merged_dataset_year_aligned.csv")
+
+    same_raw = main[main["iso3"].isin(set(aligned["iso3"]))]
+    assert len(same_raw) == len(aligned) == 124
+
+    cov_iso3 = set(
+        aligned.loc[aligned[["happiness", "govlr"] + COV_COLS].dropna().index, "iso3"]
+    )
+    same_cov = main[main["iso3"].isin(cov_iso3)]
+    assert len(same_cov) == 33
+
+    # The middle column must use 2023-2025 happiness, not the matched-year
+    # values: if these ever became equal the comparison would be vacuous.
+    merged = same_raw.merge(aligned, on="iso3", suffixes=("_main", "_aligned"))
+    assert not np.allclose(merged["happiness_main"], merged["happiness_aligned"])
+
+    # Re-sampling alone flips the sign of the controlled coefficient, which is
+    # the substantive point of adding this column.
+    full_model = A.ols_controlled(main, "happiness", "govlr", COV_COLS)
+    same_model = A.ols_controlled(same_cov, "happiness", "govlr", COV_COLS)
+    assert full_model.params["govlr"] < 0 < same_model.params["govlr"]
 
 
 # ---------------------------------------------------------------------------

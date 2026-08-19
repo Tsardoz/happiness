@@ -10,8 +10,10 @@ available (year, value) pair as a stale snapshot, and carry that year forward as
 `govlr_year` so staleness is auditable downstream.
 
 Outputs:
-  - data/merged_dataset.csv       analysis panel (inner join on ISO3)
-  - output/join_diagnostics.md    countries present in one source but not the other
+  - data/merged_dataset.csv                analysis panel (inner join on ISO3)
+  - data/merged_dataset_year_aligned.csv   happiness re-matched to each country's govlr_year
+  - data/year_aligned_dropped.csv          countries the year-aligned match cannot cover
+  - output/join_diagnostics.md             countries present in one source but not the other
 """
 import re
 from pathlib import Path
@@ -143,7 +145,7 @@ def load_whr() -> pd.DataFrame:
 
 def load_whr_panel() -> pd.DataFrame:
     """Full 2011-2025 WHR panel (one row per country-year), ISO3-mapped, for
-    the contemporaneous (govlr_year-matched) specification. Unlike load_whr(),
+    the year-aligned (govlr_year-matched) specification. Unlike load_whr(),
     this keeps every year and the `Year` column instead of filtering to 2025.
     """
     df = pd.read_excel(WHR_XLSX)
@@ -178,14 +180,28 @@ def load_whr_panel() -> pd.DataFrame:
     return df
 
 
-def build_contemporaneous(merged_2025: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Contemporaneous specification: for each of the countries already in the
+def build_year_aligned(merged_2025: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Year-aligned specification: for each of the countries already in the
     2023-2025 joined sample (`merged_2025`), replace the WHR-derived columns
-    with the WHR row for the country's own `govlr_year`, so ideology and
-    happiness are measured in the same period (approximately, since WHR rows
-    are themselves 3-year trailing averages). WHR's panel starts at 2011, so
-    countries with `govlr_year` < 2011 (or with no WHR row in that specific
-    year) cannot be matched and are returned separately as `dropped`.
+    with the WHR row whose reporting year equals the country's own
+    `govlr_year`.
+
+    IMPORTANT -- what this alignment does and does not do. WHR's published
+    figure is a 3-year trailing average, and V-Party codings are
+    election-anchored. So this matches the ENDING YEAR of the happiness window
+    to the year the ideology score was coded; it does NOT measure happiness
+    during the tenure of the government being coded. A country with
+    `govlr_year` = 2019 is paired with a happiness window covering roughly
+    2017-2019, much of which can predate the coded government entirely. The
+    name is deliberately "year-aligned" rather than "contemporaneous" for that
+    reason.
+
+    Coverage: WHR's panel starts at 2011, so countries with `govlr_year` < 2011
+    cannot be matched. The WHR 2026 "Data for Figure 2.1" workbook also
+    contains no `Year == 2013` row, so 2013 ideology readings have no row to
+    match -- that is a gap in this workbook's panel, NOT an absence of a 2013
+    edition of the report (World Happiness Report 2013 was published).
+    Unmatched countries are returned separately as `dropped`.
     """
     panel = load_whr_panel()
     base = merged_2025[
@@ -317,13 +333,13 @@ def build() -> None:
     print(f"Wrote {DATA / 'merged_dataset.csv'} with {len(merged)} rows")
     print(f"Wrote {OUTPUT / 'join_diagnostics.md'}")
 
-    # --- Contemporaneous (govlr_year-matched) specification -----------------
-    matched_contemp, dropped_contemp = build_contemporaneous(merged)
-    matched_contemp.to_csv(DATA / "merged_dataset_contemporaneous.csv", index=False)
-    dropped_contemp.to_csv(DATA / "contemporaneous_dropped.csv", index=False)
+    # --- Year-aligned (govlr_year-matched) specification --------------------
+    matched_aligned, dropped_aligned = build_year_aligned(merged)
+    matched_aligned.to_csv(DATA / "merged_dataset_year_aligned.csv", index=False)
+    dropped_aligned.to_csv(DATA / "year_aligned_dropped.csv", index=False)
     print(
-        f"Wrote {DATA / 'merged_dataset_contemporaneous.csv'} with {len(matched_contemp)} rows "
-        f"({len(dropped_contemp)} dropped for lacking a WHR row at their govlr_year)"
+        f"Wrote {DATA / 'merged_dataset_year_aligned.csv'} with {len(matched_aligned)} rows "
+        f"({len(dropped_aligned)} dropped for lacking a WHR row at their govlr_year)"
     )
 
 
