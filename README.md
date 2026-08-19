@@ -1,10 +1,17 @@
 # Government left-right ideology vs. national happiness
 
-*How does politics influence happiness?* This repository takes the narrowest
-testable slice of that question: a descriptive, correlational analysis of whether
-a country's government economic left-right position is associated with its
-national happiness (life evaluation), before and after controlling for GDP per
-capita and social support.
+Code and data for **Part 1** of a three-part series on what actually predicts
+national happiness, published on Medium: *[article title — link to follow]*.
+
+Part 1 (this repo) tests the obvious hypothesis: does the economic left-right
+position of a country's government predict how its citizens rate their lives?
+Part 2 turns to affordability outcomes — housing, healthcare, childcare,
+education — and Part 3 asks which of those carries the weight. Those phases are
+separate work and are not in this repository.
+
+A descriptive, correlational analysis of whether a country's government economic
+left-right position is associated with its national happiness (life evaluation),
+before and after controlling for GDP per capita and social support.
 
 **Headline result:** no statistically significant association appears in either
 specification, under conventional or heteroskedasticity-robust inference. That
@@ -15,21 +22,21 @@ fragility / conflict status separates mean happiness by **1.32 points** on the
 on a subset of the FCS list, not a causal estimate. See `output/summary.md` for
 the full numbers.
 
-This is Phase 1 — the baseline ideology-vs-happiness check. Affordability and
-welfare-effort composite (PCA) phases are separate and not in this repo.
-
 ## Contents
 
 | Path | What it is |
 |---|---|
 | `build_dataset.py` | Ingests sources, maps to ISO3, builds both analysis panels |
 | `analyze.py` | Statistics, figures, and `output/summary.md` |
-| `tests/test_pipeline.py` | 21 targeted tests (see [Tests](#tests)) |
+| `tests/test_pipeline.py` | 21 targeted test cases in 8 groups (see [Tests](#tests)) |
 | `data/merged_dataset.csv` | Main panel: ideology vs. WHR 2023–2025 (n = 140) |
 | `data/merged_dataset_year_aligned.csv` | Year-aligned panel (n = 124) |
 | `data/year_aligned_dropped.csv` | Countries the year-aligned match cannot cover |
 | `output/summary.md` | Full results, caveats, and sensitivity tables |
 | `output/join_diagnostics.md` | Every country dropped or unmatched, both directions |
+| `output/scatter_raw.{html,png}` | Main-spec raw scatter (ideology vs. happiness) |
+| `output/scatter_residualized.{html,png}` | Main-spec added-variable (residualized) scatter |
+| `output/scatter_raw_year_aligned.{html,png}` | Year-aligned raw scatter |
 | `LICENSE` | MIT licence covering the code in this repository |
 
 ## Setup and running
@@ -46,10 +53,10 @@ python3.12 -m venv .venv
 # Raw source data is not tracked (see .gitignore); fetch it first:
 mkdir -p data
 curl -sL --retry 3 "https://raw.githubusercontent.com/vdeminstitute/vdemdata/master/data/vdem.RData" -o data/vdem.RData
-curl -sL "https://files.worldhappiness.report/WHR26_Data_Figure_2.1.xlsx" -o data/WHR26_Data_Figure_2.1.xlsx
+curl -sL --retry 3 "https://files.worldhappiness.report/WHR26_Data_Figure_2.1.xlsx" -o data/WHR26_Data_Figure_2.1.xlsx
 
 .venv/bin/python build_dataset.py   # writes data/*.csv, output/join_diagnostics.md
-.venv/bin/python analyze.py         # writes output/summary.md and figures
+.venv/bin/python analyze.py         # writes output/summary.md and scatter_*.{html,png}
 .venv/bin/python -m pytest tests/ -v
 ```
 
@@ -92,8 +99,10 @@ is a hard data ceiling, not a solvable engineering problem.
 Each country is therefore assigned its **latest available** observation, and that
 year is carried through the pipeline as `govlr_year` so the staleness is auditable
 per country. `govlr_year` ranges 1984–2019 (median 2017). Worked examples in
-`output/summary.md`: **Australia** (`govlr_year` 2019, so pre-dating the May 2022
-change of government) and **Somalia** (`govlr_year` 1984 — a 41-year gap).
+`output/summary.md`: **Australia** (`govlr_year` 2019, so pre-dating both the May
+2022 change of government and the May 2026 budget's negative gearing and capital
+gains changes — neither is visible to this measure) and **Somalia**
+(`govlr_year` 1984 — a 41-year gap).
 
 ### Two specifications
 
@@ -269,8 +278,8 @@ both are reported rather than one being chosen.
 .venv/bin/python -m pytest tests/ -v
 ```
 
-21 tests, deliberately scoped to things that would change a *published number*
-rather than to coverage:
+21 test cases in 8 groups, deliberately scoped to things that would change a
+*published number* rather than to coverage:
 
 1. **ISO3 mapping** — every WHR country maps, except a pinned known-unmappable
    set; manual overrides don't silently contradict `pycountry` (catches an
@@ -301,7 +310,7 @@ The **code** in this repository is released under the MIT Licence — see
 [`LICENSE`](LICENSE) (Copyright (c) 2026 Andrew Walsh).
 
 The MIT grant covers this repository's own code and generated outputs only. It
-does **not** relicense the underlying data. The V-Dem, World Happiness Report and
+does **not** relicense the underlying data. The V-Dem, World Happiness Report, and
 World Bank sources remain subject to their providers' own terms and citation
 requirements: cite them directly, not this repository, when reusing the
 underlying data. See [Data sources](#data-sources) for the citations.
