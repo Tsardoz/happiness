@@ -1,8 +1,10 @@
 # Government left-right ideology vs. national happiness
 
-A descriptive, correlational analysis of whether a country's government economic
-left-right position is associated with its national happiness (life evaluation),
-before and after controlling for GDP per capita and social support.
+*How does politics influence happiness?* This repository takes the narrowest
+testable slice of that question: a descriptive, correlational analysis of whether
+a country's government economic left-right position is associated with its
+national happiness (life evaluation), before and after controlling for GDP per
+capita and social support.
 
 **Headline result:** no statistically significant association appears in either
 specification, under conventional or heteroskedasticity-robust inference. That
@@ -28,12 +30,16 @@ welfare-effort composite (PCA) phases are separate and not in this repo.
 | `data/year_aligned_dropped.csv` | Countries the year-aligned match cannot cover |
 | `output/summary.md` | Full results, caveats, and sensitivity tables |
 | `output/join_diagnostics.md` | Every country dropped or unmatched, both directions |
+| `LICENSE` | MIT licence covering the code in this repository |
 
 ## Setup and running
 
 Requires Python 3.12.
 
 ```bash
+git clone https://github.com/Tsardoz/happiness.git
+cd happiness
+
 python3.12 -m venv .venv
 .venv/bin/pip install pandas openpyxl pyreadr plotly kaleido scipy statsmodels pycountry pytest
 
@@ -291,7 +297,15 @@ rather than to coverage:
 
 ## Licence and data terms
 
-Code in this repository may be reused freely. The V-Dem, World Happiness Report,
-and World Bank source data remain subject to their providers' own terms and
-citation requirements — cite them directly, not this repository, when reusing
-the underlying data.
+The **code** in this repository is released under the MIT Licence — see
+[`LICENSE`](LICENSE) (Copyright (c) 2026 Andrew Walsh).
+
+The MIT grant covers this repository's own code and generated outputs only. It
+does **not** relicense the underlying data. The V-Dem, World Happiness Report and
+World Bank sources remain subject to their providers' own terms and citation
+requirements: cite them directly, not this repository, when reusing the
+underlying data. See [Data sources](#data-sources) for the citations.
+
+Note that the raw source files are deliberately untracked (see `.gitignore`); the
+tracked `data/*.csv` files are derived panels, and the two World Bank FCS lists
+are hand-transcribed into `analyze.py` rather than redistributed.
